@@ -21,21 +21,30 @@ methods, get a DataFrame back.
 | Read and write CSV, text and Excel files | One handler per format, including multi-sheet Excel workbooks held as DataFrames |
 | Store and query small tables | A SQLite layer with create, insert, select, update and delete from plain Python dicts |
 | Run SQL against BigQuery | A handler that returns query results as a DataFrame and runs inserts, updates and deletes |
-| Clean a DataFrame in a few chained calls | Duplicate, missing-value and outlier removal, type conversion and text cleanup |
+| Clean a DataFrame in a few sequential calls | Duplicate, missing-value and outlier removal, type conversion and text cleanup |
 | Get a quick profile of a dataset | An HTML or JSON profiling report for any DataFrame |
 | Find groups in numeric data | K-Means on scaled columns, with an elbow plot to choose the number of clusters |
-| Fit panel-data regressions | Pooled OLS, fixed-effects and random-effects models with a shared report |
+| Fit panel-data regressions | Pooled OLS, fixed-effects and random-effects models with a shared report. Needs `linearmodels` and the repo root on the Python path, see [For developers](#install-options-and-extra-dependencies) |
 
 ## See it in action
 
 Cleaning the Titanic sample in `data/train.csv` (891 rows, 12 columns) with `DataFrameCleaner`; this is
-real output from the code in this repo. Spaces and punctuation are stripped from the name column:
+real output from the code in this repo. Names are lowercased and stripped of spaces and punctuation:
+
+```python
+import pandas as pd
+from jjutils.DataProcessor import DataFrameCleaner
+
+cleaner = DataFrameCleaner(pd.read_csv("data/train.csv").head(3))
+cleaner.clean_text_column("Name")
+print(cleaner.get_cleaned_dataframe()[["Name", "Pclass", "Age"]])
+```
 
 ```text
-                                        Name Pclass   Age
-0                         braundmrowenharris      3  22.0
-1  cumingsmrsjohnbradleyflorencebriggsthayer      1  38.0
-2                         heikkinenmisslaina      3  26.0
+                                        Name  Pclass   Age
+0                         braundmrowenharris       3  22.0
+1  cumingsmrsjohnbradleyflorencebriggsthayer       1  38.0
+2                         heikkinenmisslaina       3  26.0
 ```
 
 ## Get started
@@ -53,7 +62,7 @@ modules need extra packages; see [For developers](#install-options-and-extra-dep
 ## How it works
 
 Each module wraps one data source or one step (a file format, a database, cleaning, profiling,
-clustering, regression) in a small class. Methods return DataFrames and log through the standard
+clustering, regression) in a small class. Read and query methods return DataFrames, and every method logs through the standard
 `logging` module. Errors become log lines instead of exceptions, so check return values.
 
 **Built with**
@@ -69,7 +78,7 @@ clustering, regression) in a small class. Methods return DataFrames and log thro
 ## Status and roadmap
 
 In use: the author's own utility package, reused across other projects. It is not published to PyPI,
-has no tagged releases and has no automated tests. Known gaps, not yet scheduled: the Python CI
+has no tagged releases and has no automated tests. Panel regression only imports when the repo root is on the Python path (see For developers). Known gaps, not yet scheduled: the Python CI
 workflow triggers on `master` while the default branch is `main`, so it does not run on pushes to the
 default branch; a virtual environment is committed to git; and the repo has no license file.
 
@@ -193,7 +202,7 @@ Authentication is whatever the `google.cloud` client picks up from the environme
 
 #### `jjutils.DataProcessor`
 
-`DataFrameCleaner` holds a DataFrame and mutates it in place across chained calls.
+`DataFrameCleaner` holds a DataFrame and mutates it in place across sequential calls. Its methods return nothing; `get_cleaned_dataframe()` returns the result.
 
 - `DataFrameCleaner(dataframe)`
 - `change_index(column)`, `remove_duplicates()`, `remove_missing_values()`
@@ -299,4 +308,4 @@ Runnable examples live in `examples/`, and sample data (`train.csv`, `constructi
 
 ### Repo hygiene note
 
-Git tracks about 1,045 files, and roughly 1,016 of them are a committed virtual environment / `site-packages` tree. The real source is the 12 or so files listed above. `.gitignore` covers `.venv/` but not whatever directory name the committed env uses. Not changed here, just recorded.
+Git tracks over 1,000 files, and nearly all of them are a committed virtual environment / `site-packages` tree. The real source is the 12 or so files listed above. `.gitignore` covers `.venv/` but not whatever directory name the committed env uses. Not changed here, just recorded.
